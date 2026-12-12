@@ -1,0 +1,25 @@
+{
+  "name": "Gaple 5D - Domino Arena Online",
+  "short_name": "Gaple 5D",
+  "description": "Game Domino Gaple 5D interaktif mode VS COM dan Multiplayer Online real-time.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#091510",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
