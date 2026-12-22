@@ -203,7 +203,9 @@
       position: absolute;
       inset: 0;
       border-radius: 8px;
-      background: linear-gradient(135deg, #f59e0b, #b45309);
+      background:
+        url('./icon-512_2.png') center/90% no-repeat,
+        #000000;
       border: 2px solid #fef3c7;
       box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7);
       display: flex;
@@ -854,7 +856,7 @@
   <!-- Animasi Kocok & Bagi Kartu Overlay -->
   <div class="deal-overlay" id="deal-overlay">
     <div class="deal-center-deck" id="deal-deck-stage">
-      <div class="deal-card-back">🎲</div>
+      <div class="deal-card-back"></div>
       <div class="deal-label" id="deal-label">Mengocok & Membagikan Kartu...</div>
     </div>
   </div>
@@ -1204,7 +1206,7 @@
         const t = targets[step % 4];
         const cardEl = document.createElement('div');
         cardEl.className = 'deal-card-back deal-fly';
-        cardEl.textContent = '🁣';
+        cardEl.textContent = '';
         cardEl.style.setProperty('--tx', t.tx);
         cardEl.style.setProperty('--ty', t.ty);
         cardEl.style.setProperty('--rot', t.rot);
