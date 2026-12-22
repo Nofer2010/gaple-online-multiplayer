@@ -705,6 +705,88 @@
       border-bottom: 1px solid rgba(255,255,255,0.06);
     }
     .lobby-slot:last-child { border-bottom: none; }
+
+    /* =========================================================
+       KONTROL CHAT ONLINE (MENYATU DENGAN TEMA HUD & MODAL)
+       ========================================================= */
+    .chat-btn-active {
+      background: linear-gradient(180deg, #10b981, #059669) !important;
+      color: #fff !important;
+      border-color: #34d399 !important;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+    }
+
+    .chat-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      margin-left: 3px;
+    }
+
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      height: 210px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+      user-select: text;
+    }
+
+    .chat-bubble {
+      max-width: 85%;
+      padding: 7px 10px;
+      border-radius: 11px;
+      font-size: 12px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .chat-bubble.mine {
+      align-self: flex-end;
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fef3c7;
+    }
+
+    .chat-bubble.theirs {
+      align-self: flex-start;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f1f5f9;
+    }
+
+    .chat-meta {
+      font-size: 10px;
+      opacity: 0.72;
+      margin-bottom: 2px;
+    }
+
+    .chat-quick-row {
+      display: flex;
+      gap: 5px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .chat-quick-row button {
+      padding: 4px 8px;
+      font-size: 10px;
+    }
   </style>
 </head>
 <body>
@@ -784,6 +866,7 @@
       <span class="mode-pill" id="mode-badge">VS COM</span>
     </div>
     <div class="hud-controls">
+      <button id="btn-room-chat" onclick="openChatModal()" style="display:none;" title="Chat Room Online">💬<span class="chat-badge" id="chat-unread-badge" style="display:none;">0</span></button>
       <button onclick="backToHome()">🏠 Beranda</button>
       <button onclick="openMultiplayerModal()">🌐 Online</button>
       <button class="primary" onclick="resetToSolo()">🔄 VS COM</button>
@@ -891,6 +974,34 @@
 
       <div style="margin-top:12px;">
         <button onclick="closeMultiplayerModal()" style="width:100%; background:#334155;">Simpan & Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Chat Online Room -->
+  <div class="modal-backdrop" id="chat-modal">
+    <div class="modal-card">
+      <h3>💬 Chat Room Online</h3>
+      <p id="chat-room-info" style="font-size:11px; color:#94a3b8; margin-bottom:6px;">
+        Kirim pesan real-time ke pemain di room.
+      </p>
+
+      <div class="chat-list" id="chat-messages"></div>
+
+      <div class="chat-quick-row">
+        <button onclick="sendQuickChat('GG!')">GG!</button>
+        <button onclick="sendQuickChat('Gaple! 🔒')">Gaple! 🔒</button>
+        <button onclick="sendQuickChat('Mantap 🔥')">Mantap 🔥</button>
+        <button onclick="sendQuickChat('Cepet bang ⏳')">Cepet bang ⏳</button>
+      </div>
+
+      <form onsubmit="sendChatMessage(event)" style="display:flex; gap:6px; margin-top:8px;">
+        <input type="text" id="chat-input" class="room-input" placeholder="Ketik pesan..." maxlength="180" autocomplete="off" style="margin-top:0; font-size:13px; text-align:left;" />
+        <button type="submit" class="primary">Kirim</button>
+      </form>
+
+      <div style="margin-top:12px;">
+        <button onclick="closeChatModal()" style="width:100%; background:#334155;">Tutup</button>
       </div>
     </div>
   </div>
@@ -1238,6 +1349,7 @@
       gameState.mySeat = 0;
       gameState.isHost = true;
       document.getElementById('mode-badge').textContent = 'VS COM';
+      document.getElementById('btn-room-chat').style.display = 'none';
       startNewSoloGame();
     }
 
@@ -1684,10 +1796,13 @@
       gameState.lastRoundId = null;
 
       document.getElementById('mode-badge').textContent = `ROOM: ${code}`;
+      document.getElementById('btn-room-chat').style.display = 'inline-block';
       document.getElementById('mp-setup-view').style.display = 'none';
       document.getElementById('mp-lobby-view').style.display = 'block';
       document.getElementById('active-room-code').textContent = code;
       document.getElementById('btn-start-online').style.display = isHost ? 'inline-block' : 'none';
+
+      setupRoomChat(code);
 
       if (roomListenerRef) roomListenerRef.off();
       roomListenerRef = db.ref(`rooms/${code}`);
@@ -1804,6 +1919,7 @@
     }
 
     function leaveOnlineRoom(silent = false) {
+      cleanupRoomChat();
       if (roomListenerRef) {
         roomListenerRef.off();
         roomListenerRef = null;
@@ -1812,9 +1928,124 @@
         db.ref(`rooms/${gameState.roomCode}/lobby/${gameState.mySeat}`).remove();
       }
       gameState.roomCode = null;
+      document.getElementById('btn-room-chat').style.display = 'none';
       document.getElementById('mp-setup-view').style.display = 'block';
       document.getElementById('mp-lobby-view').style.display = 'none';
       if (!silent) resetToSolo();
+    }
+
+    /* =========================================================
+       13. CHAT ONLINE ROOM (FIREBASE REALTIME DATABASE)
+       ========================================================= */
+    let roomChatRef = null;
+    let isChatModalOpen = false;
+    let unreadChatCount = 0;
+
+    function updateChatUI() {
+      const badge = document.getElementById('chat-unread-badge');
+      const btn = document.getElementById('btn-room-chat');
+      if (badge) {
+        if (unreadChatCount > 0 && !isChatModalOpen) {
+          badge.textContent = unreadChatCount > 9 ? '9+' : String(unreadChatCount);
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+      if (btn) {
+        btn.classList.toggle('chat-btn-active', isChatModalOpen || unreadChatCount > 0);
+      }
+    }
+
+    function openChatModal() {
+      if (gameState.mode !== 'online' || !gameState.roomCode) return;
+      isChatModalOpen = true;
+      unreadChatCount = 0;
+      updateChatUI();
+      const info = document.getElementById('chat-room-info');
+      if (info) info.textContent = `Room ${gameState.roomCode} • Pesan real-time ke pemain di meja.`;
+      document.getElementById('chat-modal').classList.add('show');
+      const box = document.getElementById('chat-messages');
+      if (box) box.scrollTop = box.scrollHeight;
+      document.getElementById('chat-input')?.focus();
+    }
+
+    function closeChatModal() {
+      isChatModalOpen = false;
+      updateChatUI();
+      document.getElementById('chat-modal').classList.remove('show');
+    }
+
+    function sendQuickChat(text) {
+      pushChatMessage(text);
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      pushChatMessage(text);
+    }
+
+    function pushChatMessage(text) {
+      if (!db || gameState.mode !== 'online' || !gameState.roomCode) return;
+      db.ref(`rooms/${gameState.roomCode}/chat`).push({
+        uid: currentGoogleUser?.uid || '',
+        seat: gameState.mySeat,
+        sender: getFormattedMyName(),
+        text: text.slice(0, 180),
+        ts: Date.now()
+      }).catch(() => {});
+    }
+
+    function setupRoomChat(code) {
+      cleanupRoomChat();
+      const box = document.getElementById('chat-messages');
+      if (box) box.innerHTML = '';
+
+      roomChatRef = db.ref(`rooms/${code}/chat`).limitToLast(40);
+      roomChatRef.on('child_added', (snap) => {
+        const msg = snap.val();
+        if (!msg || !msg.text) return;
+
+        const isMine = (currentGoogleUser && msg.uid === currentGoogleUser.uid) || (!msg.uid && msg.seat === gameState.mySeat);
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble ${isMine ? 'mine' : 'theirs'}`;
+
+        const timeStr = msg.ts
+          ? new Date(msg.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          : '';
+
+        const meta = document.createElement('div');
+        meta.className = 'chat-meta';
+        meta.textContent = `${isMine ? 'Kamu' : (msg.sender || 'Pemain')} • ${timeStr}`;
+
+        const body = document.createElement('div');
+        body.textContent = msg.text;
+
+        bubble.append(meta, body);
+        box?.appendChild(bubble);
+        if (box) box.scrollTop = box.scrollHeight;
+
+        if (!isMine && !isChatModalOpen) {
+          unreadChatCount += 1;
+          updateChatUI();
+        }
+      });
+    }
+
+    function cleanupRoomChat() {
+      if (roomChatRef) {
+        try { roomChatRef.off(); } catch (e) {}
+        roomChatRef = null;
+      }
+      isChatModalOpen = false;
+      unreadChatCount = 0;
+      updateChatUI();
+      document.getElementById('chat-modal')?.classList.remove('show');
     }
 
     // Inisialisasi profil saat halaman dibuka
