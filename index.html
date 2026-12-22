@@ -294,6 +294,11 @@
       transform: scale(0.95);
     }
 
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     button.primary {
       background: linear-gradient(180deg, #f59e0b, #d97706);
       color: #000;
@@ -1334,6 +1339,10 @@
       turn: 0,
       passCount: 0,
       gameOver: false,
+      winnerUid: null,
+      winnerName: '',
+      resultDesc: '',
+      rematchReady: {},
       lastWasPass: false,
       lastActionText: 'Selamat datang di Gaple 5D!'
     };
@@ -1341,6 +1350,8 @@
     let pendingCardIndex = null;
     let botTimer = null;
     let roomListenerRef = null;
+    let prevLobbyPlayers = {};
+    let lastLeaveNoticeTs = 0;
 
     /* =========================================================
        8. ENGINE GAMEPLAY GAPLE
@@ -1371,6 +1382,10 @@
       gameState.board = [];
       gameState.passCount = 0;
       gameState.gameOver = false;
+      gameState.winnerUid = null;
+      gameState.winnerName = '';
+      gameState.resultDesc = '';
+      gameState.rematchReady = {};
       gameState.lastWasPass = false;
 
       let starter = 0;
@@ -1442,7 +1457,12 @@
       trigger5DImpact(false);
 
       if (player.hand.length === 0) {
-        finishGame(`${player.name} MENANG! 🎉`, `Kartu ${player.name} habis duluan.`);
+        finishGame(
+          `${player.name} MENANG! 🎉`,
+          `Kartu ${player.name} habis duluan.`,
+          player.uid || null,
+          player.name || ''
+        );
         return;
       }
 
@@ -1465,7 +1485,7 @@
 
       if (gameState.passCount >= totalPlayers) {
         let minPoints = 999;
-        let winnerName = '';
+        let winnerPlayer = gameState.players[0];
         let summary = [];
 
         gameState.players.forEach(p => {
@@ -1473,13 +1493,15 @@
           summary.push(`${p.name}: ${pts} poin`);
           if (pts < minPoints) {
             minPoints = pts;
-            winnerName = p.name;
+            winnerPlayer = p;
           }
         });
 
         finishGame(
-          `🔒 GAPLE! ${winnerName} Menang!`,
-          `Semua pemain lewat. Sisa poin terkecil menang:\n${summary.join('\n')}`
+          `🔒 GAPLE! ${winnerPlayer.name} Menang!`,
+          `Semua pemain lewat. Sisa poin terkecil menang:\n${summary.join('\n')}`,
+          winnerPlayer.uid || null,
+          winnerPlayer.name || ''
         );
         return;
       }
@@ -1488,21 +1510,95 @@
       syncOrRender();
     }
 
-    function finishGame(title, desc) {
+    function finishGame(title, desc, winnerUid = null, winnerName = '') {
       gameState.gameOver = true;
+      gameState.winnerUid = winnerUid;
+      gameState.winnerName = winnerName;
+      gameState.resultDesc = desc;
+      gameState.rematchReady = {};
+      if (winnerUid) {
+        gameState.rematchReady[winnerUid] = true;
+      }
       gameState.lastActionText = title;
       syncOrRender();
-      document.getElementById('result-title').textContent = title;
-      document.getElementById('result-desc').textContent = desc;
+      updateResultModalUI();
       document.getElementById('result-modal').classList.add('show');
     }
 
-    function handlePlayAgain() {
-      document.getElementById('result-modal').classList.remove('show');
+    function updateResultModalUI() {
+      const titleEl = document.getElementById('result-title');
+      const descEl = document.getElementById('result-desc');
+      const btn = document.getElementById('btn-play-again');
+      if (!titleEl || !descEl || !btn) return;
+
+      titleEl.textContent = gameState.lastActionText || '🏆 Permainan Selesai!';
+
       if (gameState.mode === 'solo') {
+        descEl.textContent = gameState.resultDesc || '';
+        btn.disabled = false;
+        btn.textContent = '🔄 Main Lagi';
+        return;
+      }
+
+      const myUid = currentGoogleUser?.uid || '';
+      const activeUids = (gameState.players || []).map(p => p.uid).filter(Boolean);
+      const readyMap = gameState.rematchReady || {};
+      const otherUids = activeUids.filter(uid => uid !== gameState.winnerUid);
+      const allOthersReady = otherUids.every(uid => !!readyMap[uid]);
+      const readyCount = activeUids.filter(uid => !!readyMap[uid]).length;
+      const isWinner = !!myUid && myUid === gameState.winnerUid;
+
+      let statusLines = [];
+      if (gameState.resultDesc) statusLines.push(gameState.resultDesc);
+      statusLines.push(`\nKonfirmasi Main Lagi: ${readyCount}/${activeUids.length} siap`);
+
+      if (isWinner) {
+        if (allOthersReady) {
+          btn.disabled = false;
+          btn.textContent = '🔄 Main Lagi (Semua Siap!)';
+        } else {
+          btn.disabled = true;
+          btn.textContent = `⏳ Menunggu Pemain Lain (${readyCount}/${activeUids.length})`;
+        }
+      } else {
+        if (readyMap[myUid]) {
+          btn.disabled = true;
+          btn.textContent = `⏳ Menunggu ${gameState.winnerName || 'Pemenang'}...`;
+        } else {
+          btn.disabled = false;
+          btn.textContent = '✅ Siap Main Lagi';
+        }
+      }
+
+      descEl.textContent = statusLines.join('\n');
+    }
+
+    async function handlePlayAgain() {
+      if (gameState.mode === 'solo') {
+        document.getElementById('result-modal').classList.remove('show');
         startNewSoloGame();
-      } else if (gameState.isHost) {
-        hostStartOnlineGame();
+        return;
+      }
+
+      if (!db || !gameState.roomCode || !currentGoogleUser) return;
+
+      const myUid = currentGoogleUser.uid;
+      const activeUids = (gameState.players || []).map(p => p.uid).filter(Boolean);
+      const readyMap = gameState.rematchReady || {};
+      const otherUids = activeUids.filter(uid => uid !== gameState.winnerUid);
+      const allOthersReady = otherUids.every(uid => !!readyMap[uid]);
+      const isWinner = myUid === gameState.winnerUid;
+
+      if (isWinner) {
+        // Pemenang hanya bisa membagikan kartu baru setelah SEMUA pemain lain konfirmasi
+        if (!allOthersReady) {
+          alert('Tunggu semua pemain lain mengklik "✅ Siap Main Lagi" terlebih dahulu!');
+          return;
+        }
+        await startOnlineRound();
+      } else {
+        // Pemain lain melakukan konfirmasi siap main lagi
+        await db.ref(`rooms/${gameState.roomCode}/game/rematchReady/${myUid}`).set(true);
       }
     }
 
@@ -1514,6 +1610,10 @@
           turn: gameState.turn,
           passCount: gameState.passCount,
           gameOver: gameState.gameOver,
+          winnerUid: gameState.winnerUid || null,
+          winnerName: gameState.winnerName || '',
+          resultDesc: gameState.resultDesc || '',
+          rematchReady: gameState.rematchReady || {},
           lastWasPass: gameState.lastWasPass,
           lastActionText: gameState.lastActionText
         });
@@ -1796,6 +1896,8 @@
       gameState.mySeat = seat;
       gameState.isHost = isHost;
       gameState.lastRoundId = null;
+      prevLobbyPlayers = {};
+      lastLeaveNoticeTs = 0;
 
       document.getElementById('mode-badge').textContent = `ROOM: ${code}`;
       document.getElementById('btn-room-chat').style.display = 'inline-block';
@@ -1813,10 +1915,13 @@
         const room = snap.val();
         if (!room) return;
 
+        // Deteksi pemberitahuan pemain lain yang keluar dari room
+        const currentLobby = {};
         const listEl = document.getElementById('lobby-players-list');
         listEl.innerHTML = '';
         for (let i = 0; i < 4; i++) {
           const slot = room.lobby ? room.lobby[i] : null;
+          if (slot && slot.uid) currentLobby[slot.uid] = slot.name;
           listEl.innerHTML += `
             <div class="lobby-slot">
               <span>Kursi ${i + 1}</span>
@@ -1825,9 +1930,37 @@
           `;
         }
 
+        // Bandingkan dengan daftar pemain sebelumnya untuk notifikasi keluar
+        for (const [uid, leftName] of Object.entries(prevLobbyPlayers)) {
+          if (!currentLobby[uid] && (!currentGoogleUser || uid !== currentGoogleUser.uid)) {
+            const noticeText = `🚪 ${leftName} keluar dari room!`;
+            gameState.lastActionText = noticeText;
+            gameState.lastWasPass = true;
+            const statusEl = document.getElementById('status-text');
+            if (statusEl) {
+              statusEl.textContent = noticeText;
+              statusEl.classList.add('pass-alert');
+            }
+          }
+        }
+        prevLobbyPlayers = currentLobby;
+
+        if (room.leaveNotice && room.leaveNotice.ts && room.leaveNotice.ts !== lastLeaveNoticeTs) {
+          lastLeaveNoticeTs = room.leaveNotice.ts;
+          if (!currentGoogleUser || room.leaveNotice.uid !== currentGoogleUser.uid) {
+            const noticeText = `🚪 ${room.leaveNotice.name} keluar dari room!`;
+            gameState.lastActionText = noticeText;
+            gameState.lastWasPass = true;
+            const statusEl = document.getElementById('status-text');
+            if (statusEl) {
+              statusEl.textContent = noticeText;
+              statusEl.classList.add('pass-alert');
+            }
+          }
+        }
+
         if (room.status === 'playing' && room.game) {
           closeMultiplayerModal();
-          document.getElementById('result-modal').classList.remove('show');
           document.getElementById('home-screen').classList.add('hidden');
 
           const activePlayers = room.game.players || [];
@@ -1846,12 +1979,17 @@
           gameState.turn = room.game.turn ?? 0;
           gameState.passCount = room.game.passCount ?? 0;
           gameState.gameOver = !!room.game.gameOver;
+          gameState.winnerUid = room.game.winnerUid || null;
+          gameState.winnerName = room.game.winnerName || '';
+          gameState.resultDesc = room.game.resultDesc || '';
+          gameState.rematchReady = room.game.rematchReady || {};
           gameState.lastWasPass = !!room.game.lastWasPass;
           gameState.lastActionText = room.game.lastActionText || '';
 
           const incomingRoundId = room.game.roundId || 'default';
           if (gameState.lastRoundId !== incomingRoundId) {
             gameState.lastRoundId = incomingRoundId;
+            document.getElementById('result-modal').classList.remove('show');
             document.getElementById('board-track').innerHTML = '';
             document.getElementById('player-hand').innerHTML = '';
             playDealAnimation(() => {
@@ -1861,13 +1999,25 @@
             });
           } else {
             renderAll();
+            if (gameState.gameOver) {
+              updateResultModalUI();
+              document.getElementById('result-modal').classList.add('show');
+            }
           }
         }
       });
     }
 
     async function hostStartOnlineGame() {
-      if (!gameState.isHost || !db || !gameState.roomCode) return;
+      // Untuk awal room pertama kali, HANYA pembuat room (host) yang bisa mulai
+      if (!gameState.isHost) {
+        return alert("Hanya pembuat room yang bisa memulai permainan pertama!");
+      }
+      await startOnlineRound();
+    }
+
+    async function startOnlineRound() {
+      if (!db || !gameState.roomCode) return;
 
       const snap = await db.ref(`rooms/${gameState.roomCode}/lobby`).once('value');
       const lobby = snap.val() || {};
@@ -1914,6 +2064,10 @@
           turn: starter,
           passCount: 0,
           gameOver: false,
+          winnerUid: null,
+          winnerName: '',
+          resultDesc: '',
+          rematchReady: {},
           lastWasPass: false,
           lastActionText: `${players[starter].name} mulai duluan!`
         }
@@ -1921,14 +2075,25 @@
     }
 
     function leaveOnlineRoom(silent = false) {
+      const code = gameState.roomCode;
+      const myName = getFormattedMyName();
+      const myUid = currentGoogleUser?.uid || '';
+
       cleanupRoomChat();
       if (roomListenerRef) {
         roomListenerRef.off();
         roomListenerRef = null;
       }
-      if (db && gameState.roomCode) {
-        db.ref(`rooms/${gameState.roomCode}/lobby/${gameState.mySeat}`).remove();
+      if (db && code) {
+        // Kirim notifikasi keluar ke pemain lain di room
+        db.ref(`rooms/${code}/leaveNotice`).set({
+          uid: myUid,
+          name: myName,
+          ts: Date.now()
+        }).catch(() => {});
+        db.ref(`rooms/${code}/lobby/${gameState.mySeat}`).remove();
       }
+      prevLobbyPlayers = {};
       gameState.roomCode = null;
       document.getElementById('btn-room-chat').style.display = 'none';
       document.getElementById('mp-setup-view').style.display = 'block';
