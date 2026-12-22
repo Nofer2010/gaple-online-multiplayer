@@ -129,7 +129,7 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
       padding: 10px 12px;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
       text-align: left;
     }
 
@@ -147,6 +147,23 @@
       border: 2px solid var(--gold);
       object-fit: cover;
       flex-shrink: 0;
+    }
+
+    .home-coin-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+
+    .coin-amount-text {
+      color: #fde047;
+      font-weight: 800;
     }
 
     .home-menu-btns {
@@ -262,6 +279,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .mode-pill {
@@ -273,9 +291,19 @@
       border: 1px solid rgba(56, 189, 248, 0.4);
     }
 
+    .pot-pill {
+      font-size: 10px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde047;
+      padding: 2px 7px;
+      border-radius: 99px;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
     .hud-controls {
       display: flex;
       gap: 6px;
+      align-items: center;
     }
 
     button {
@@ -658,7 +686,7 @@
       flex-wrap: wrap;
     }
 
-    input.room-input {
+    input.room-input, select.room-select {
       width: 100%;
       padding: 10px;
       border-radius: 8px;
@@ -666,8 +694,45 @@
       background: #0f172a;
       color: #fff;
       text-align: center;
-      font-size: 15px;
+      font-size: 14px;
       margin-top: 8px;
+    }
+
+    .bet-box {
+      background: #0f172a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 10px;
+      text-align: left;
+      font-size: 12px;
+    }
+
+    .topup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .topup-pkg {
+      background: #0f172a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      padding: 12px 8px;
+      color: #fde047;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .topup-pkg span {
+      font-size: 10px;
+      color: #94a3b8;
+      font-weight: 600;
     }
 
     .avatar-picker {
@@ -832,6 +897,11 @@
           <button onclick="logoutGoogle()" style="background:#334155; font-size:11px; padding:5px 8px;">Keluar</button>
         </div>
 
+        <div class="home-coin-bar">
+          <div>Saldo Koin: <span class="coin-amount-text" id="home-coin-val">🪙 1.000</span></div>
+          <button class="primary" onclick="openTopUpModal()" style="padding:4px 10px; font-size:11px;">➕ Top Up</button>
+        </div>
+
         <div class="home-menu-btns">
           <button class="menu-mode-btn primary" onclick="enterSoloFromHome()">
             <div style="text-align:left;">
@@ -844,7 +914,7 @@
           <button class="menu-mode-btn success" onclick="enterMultiplayerFromHome()">
             <div style="text-align:left;">
               🌐 VS Multi Player
-              <span class="desc">Buat Room / Gabung Mabar Real-Time (1v1 / 2v2)</span>
+              <span class="desc">Mabar Real-Time + Taruhan Koin (1v1 / 2v2)</span>
             </div>
             <span style="font-size:20px;">🚀</span>
           </button>
@@ -866,8 +936,10 @@
     <div class="hud-title">
       🎲 GAPLE 5D
       <span class="mode-pill" id="mode-badge">VS COM</span>
+      <span class="pot-pill" id="pot-badge" style="display:none;">🪙 Pot: 0</span>
     </div>
     <div class="hud-controls">
+      <button onclick="openTopUpModal()" title="Saldo & Top Up Koin" style="color:#fde047;">🪙 <span id="hud-coin-val">1.000</span></button>
       <button id="btn-room-chat" onclick="openChatModal()" style="display:none;" title="Chat Room Online">💬<span class="chat-badge" id="chat-unread-badge" style="display:none;">0</span></button>
       <button onclick="backToHome()">🏠 Beranda</button>
       <button onclick="openMultiplayerModal()">🌐 Online</button>
@@ -939,8 +1011,13 @@
     <div class="modal-card">
       <h3>🌐 Profil & Multiplayer Online</h3>
       <p style="font-size:12px; color:#94a3b8; margin-bottom:8px;">
-        Atur nama profilmu, lalu buat atau gabung Room bareng teman (1 vs 1 atau 2 vs 2 tanpa bot).
+        Atur nama profilmu, pilih taruhan koin, lalu buat atau gabung Room bareng teman.
       </p>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:6px 10px; border-radius:10px; font-size:12px; margin-bottom:8px;">
+        <span>Saldo: <strong style="color:#fde047;" id="mp-coin-val">🪙 1.000</strong></span>
+        <button class="primary" onclick="openTopUpModal()" style="padding:3px 8px; font-size:11px;">➕ Top Up</button>
+      </div>
 
       <!-- Pilih Avatar & Nama Profil -->
       <div class="avatar-picker" id="avatar-picker">
@@ -954,6 +1031,17 @@
 
       <div id="mp-setup-view">
         <input type="text" id="room-code-input" class="room-input" placeholder="Kode Room (Contoh: GAPLE88)" maxlength="10" style="text-transform:uppercase; letter-spacing:2px;" />
+        <div class="bet-box">
+          <label for="bet-select" style="color:#fde047; font-weight:700;">🪙 Taruhan Koin per Pemain (Saat Buat Room):</label>
+          <select id="bet-select" class="room-select" style="margin-top:6px;">
+            <option value="0">Gratis (0 Koin)</option>
+            <option value="100" selected>100 Koin</option>
+            <option value="250">250 Koin</option>
+            <option value="500">500 Koin</option>
+            <option value="1000">1.000 Koin</option>
+            <option value="2000">2.000 Koin</option>
+          </select>
+        </div>
         <div class="modal-actions">
           <button class="success" onclick="createOnlineRoom()">➕ Buat Room</button>
           <button class="primary" onclick="joinOnlineRoom()">🚀 Gabung Room</button>
@@ -964,9 +1052,12 @@
         <div style="font-size:13px; color:#38bdf8; font-weight:bold; margin-top:10px;">
           Kode Room: <span id="active-room-code" style="color:#facc15; font-size:16px;">-</span>
         </div>
+        <div style="font-size:12px; color:#fde047; margin-top:4px; font-weight:700;">
+          Taruhan: <span id="lobby-bet-val">0</span> Koin / pemain
+        </div>
         <div class="room-lobby-list" id="lobby-players-list"></div>
         <p style="font-size:11px; color:#94a3b8; margin-top:8px;">
-          *Minimal 2 pemain (1v1) atau 4 pemain (2v2). Slot kosong tidak diisi komputer.
+          *Minimal 2 pemain (1v1) atau 4 pemain (2v2). Pemenang mengambil seluruh pot koin.
         </p>
         <div class="modal-actions">
           <button class="primary" id="btn-start-online" onclick="hostStartOnlineGame()" style="display:none;">▶️ Mulai Game</button>
@@ -976,6 +1067,45 @@
 
       <div style="margin-top:12px;">
         <button onclick="closeMultiplayerModal()" style="width:100%; background:#334155;">Simpan & Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Top Up Koin -->
+  <div class="modal-backdrop" id="topup-modal">
+    <div class="modal-card">
+      <h3>🪙 Top Up Koin</h3>
+      <p style="font-size:12px; color:#cbd5e1; margin-bottom:6px;">
+        Saldo saat ini: <strong style="color:#fde047;" id="topup-coin-val">1.000 Koin</strong>
+      </p>
+
+      <div class="topup-grid">
+        <button class="topup-pkg" onclick="topUpCoins(500)">
+          +500 Koin
+          <span>Paket Hemat</span>
+        </button>
+        <button class="topup-pkg" onclick="topUpCoins(1000)">
+          +1.000 Koin
+          <span>Paket Populer</span>
+        </button>
+        <button class="topup-pkg" onclick="topUpCoins(2500)">
+          +2.500 Koin
+          <span>Paket Pro</span>
+        </button>
+        <button class="topup-pkg" onclick="topUpCoins(5000)">
+          +5.000 Koin
+          <span>Paket Sultan</span>
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="success" id="btn-daily-bonus" onclick="claimDailyBonus()" style="width:100%;">🎁 Klaim Bonus Harian (+300 Koin)</button>
+      </div>
+
+      <div id="topup-status-msg" style="font-size:11px; color:#34d399; margin-top:8px; min-height:14px;"></div>
+
+      <div style="margin-top:10px;">
+        <button onclick="closeTopUpModal()" style="width:100%; background:#334155;">Tutup</button>
       </div>
     </div>
   </div>
@@ -1043,7 +1173,98 @@
     }
 
     /* =========================================================
-       2. PROFIL PEMAIN & SINKRONISASI AKUN GOOGLE
+       2. SALDO KOIN & TOP UP (FIREBASE REALTIME DATABASE)
+       ========================================================= */
+    const DEFAULT_COINS = 1000;
+    let myCoins = Number(localStorage.getItem('gaple5d_coins')) || DEFAULT_COINS;
+    let userCoinRef = null;
+
+    function formatCoins(val) {
+      return Number(val || 0).toLocaleString('id-ID');
+    }
+
+    function updateCoinUI() {
+      const formatted = formatCoins(myCoins);
+      const homeEl = document.getElementById('home-coin-val');
+      const hudEl = document.getElementById('hud-coin-val');
+      const mpEl = document.getElementById('mp-coin-val');
+      const topupEl = document.getElementById('topup-coin-val');
+      if (homeEl) homeEl.textContent = `🪙 ${formatted}`;
+      if (hudEl) hudEl.textContent = formatted;
+      if (mpEl) mpEl.textContent = `🪙 ${formatted}`;
+      if (topupEl) topupEl.textContent = `${formatted} Koin`;
+    }
+
+    function bindUserCoins(uid) {
+      if (!db || !uid) return;
+      if (userCoinRef) userCoinRef.off();
+      userCoinRef = db.ref(`users/${uid}/coins`);
+      userCoinRef.once('value').then((snap) => {
+        if (!snap.exists()) {
+          userCoinRef.set(DEFAULT_COINS);
+        }
+      }).catch(() => {});
+
+      userCoinRef.on('value', (snap) => {
+        if (snap.exists()) {
+          myCoins = Number(snap.val()) || 0;
+          localStorage.setItem('gaple5d_coins', String(myCoins));
+          updateCoinUI();
+        }
+      });
+    }
+
+    function openTopUpModal() {
+      updateCoinUI();
+      const msg = document.getElementById('topup-status-msg');
+      if (msg) msg.textContent = '';
+      document.getElementById('topup-modal').classList.add('show');
+    }
+
+    function closeTopUpModal() {
+      document.getElementById('topup-modal').classList.remove('show');
+    }
+
+    async function topUpCoins(amount) {
+      if (!db || !currentGoogleUser) {
+        return alert('Silakan login Google terlebih dahulu.');
+      }
+      const msg = document.getElementById('topup-status-msg');
+      try {
+        await db.ref(`users/${currentGoogleUser.uid}/coins`).transaction((curr) => {
+          const base = Number(curr);
+          return (Number.isFinite(base) ? base : DEFAULT_COINS) + amount;
+        });
+        if (msg) msg.textContent = `Berhasil top up +${formatCoins(amount)} koin!`;
+        playClackSound(false);
+      } catch (err) {
+        if (msg) msg.textContent = 'Gagal top up: ' + (err.message || 'Coba lagi');
+      }
+    }
+
+    async function claimDailyBonus() {
+      if (!db || !currentGoogleUser) {
+        return alert('Silakan login Google terlebih dahulu.');
+      }
+      const msg = document.getElementById('topup-status-msg');
+      const today = new Date().toISOString().slice(0, 10);
+      const lastRef = db.ref(`users/${currentGoogleUser.uid}/lastDailyBonus`);
+      try {
+        const snap = await lastRef.once('value');
+        if (snap.val() === today) {
+          if (msg) msg.textContent = 'Bonus harian hari ini sudah diklaim. Kembali besok ya!';
+          return;
+        }
+        await lastRef.set(today);
+        await topUpCoins(300);
+        if (msg) msg.textContent = 'Bonus harian +300 koin berhasil diklaim!';
+      } catch (err) {
+        if (msg) msg.textContent = 'Gagal klaim bonus: ' + (err.message || 'Coba lagi');
+      }
+    }
+
+    /* =========================================================
+       3. PROFIL PEMAIN & SINKRONISASI AKUN GOOGLE
        ========================================================= */
     let userProfile = {
       avatar: localStorage.getItem('gaple5d_avatar') || '😎',
@@ -1096,7 +1317,7 @@
     }
 
     /* =========================================================
-       3. AUTENTIKASI GOOGLE & BERANDA UTAMA
+       4. AUTENTIKASI GOOGLE & BERANDA UTAMA
        ========================================================= */
     if (auth) {
       auth.onAuthStateChanged((user) => {
@@ -1128,6 +1349,7 @@
           if (nameInput) nameInput.value = userProfile.name;
 
           syncProfileUI();
+          bindUserCoins(user.uid);
 
           // Simpan data user ke Firebase Realtime Database
           if (db) {
@@ -1141,6 +1363,10 @@
             }).catch(() => {});
           }
         } else {
+          if (userCoinRef) {
+            userCoinRef.off();
+            userCoinRef = null;
+          }
           loginBox.style.display = 'block';
           menuBox.style.display = 'none';
           document.getElementById('home-screen').classList.remove('hidden');
@@ -1186,7 +1412,7 @@
     }
 
     /* =========================================================
-       4. ANIMASI BAGIKAN KARTU GAPLE (SHUFFLE & DEAL)
+       5. ANIMASI BAGIKAN KARTU GAPLE (SHUFFLE & DEAL)
        ========================================================= */
     function playDealAnimation(onComplete) {
       const overlay = document.getElementById('deal-overlay');
@@ -1227,7 +1453,7 @@
     }
 
     /* =========================================================
-       5. EFEK SUARA DOMINO SINTETIS (WEB AUDIO API)
+       6. EFEK SUARA DOMINO SINTETIS (WEB AUDIO API)
        ========================================================= */
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playClackSound(isPass = false) {
@@ -1248,7 +1474,7 @@
     }
 
     /* =========================================================
-       6. LOGIKA KARTU & RENDER DOMINO 3D
+       7. LOGIKA KARTU & RENDER DOMINO 3D
        ========================================================= */
     const PIP_LAYOUTS = {
       0: [],
@@ -1315,13 +1541,16 @@
     }
 
     /* =========================================================
-       7. STATE PERMAINAN (SOLO VS COM & MULTIPLAYER TANPA BOT)
+       8. STATE PERMAINAN (SOLO VS COM & MULTIPLAYER TARUHAN)
        ========================================================= */
     let gameState = {
       mode: 'solo', // 'solo' | 'online'
       roomCode: null,
       mySeat: 0,    // Index di array players aktif
       isHost: true,
+      betAmount: 0,
+      pot: 0,
+      payoutDone: false,
       animateHandDeal: false,
       lastRoundId: null,
       players: [
@@ -1334,6 +1563,9 @@
       turn: 0,
       passCount: 0,
       gameOver: false,
+      winnerUid: null,
+      winnerName: '',
+      resultSummary: '',
       lastWasPass: false,
       lastActionText: 'Selamat datang di Gaple 5D!'
     };
@@ -1343,14 +1575,17 @@
     let roomListenerRef = null;
 
     /* =========================================================
-       8. ENGINE GAMEPLAY GAPLE
+       9. ENGINE GAMEPLAY GAPLE
        ========================================================= */
     function resetToSolo() {
       leaveOnlineRoom(true);
       gameState.mode = 'solo';
       gameState.mySeat = 0;
       gameState.isHost = true;
+      gameState.betAmount = 0;
+      gameState.pot = 0;
       document.getElementById('mode-badge').textContent = 'VS COM';
+      document.getElementById('pot-badge').style.display = 'none';
       document.getElementById('btn-room-chat').style.display = 'none';
       startNewSoloGame();
     }
@@ -1442,7 +1677,14 @@
       trigger5DImpact(false);
 
       if (player.hand.length === 0) {
-        finishGame(`${player.name} MENANG! 🎉`, `Kartu ${player.name} habis duluan.`);
+        const potText = (gameState.mode === 'online' && gameState.pot > 0)
+          ? `\n🪙 Hadiah Pot: +${formatCoins(gameState.pot)} Koin!`
+          : '';
+        finishGame(
+          `${player.name} MENANG! 🎉`,
+          `Kartu ${player.name} habis duluan.${potText}`,
+          player
+        );
         return;
       }
 
@@ -1465,7 +1707,7 @@
 
       if (gameState.passCount >= totalPlayers) {
         let minPoints = 999;
-        let winnerName = '';
+        let winnerPlayer = gameState.players[0];
         let summary = [];
 
         gameState.players.forEach(p => {
@@ -1473,13 +1715,18 @@
           summary.push(`${p.name}: ${pts} poin`);
           if (pts < minPoints) {
             minPoints = pts;
-            winnerName = p.name;
+            winnerPlayer = p;
           }
         });
 
+        const potText = (gameState.mode === 'online' && gameState.pot > 0)
+          ? `\n\n🪙 Hadiah Pot: +${formatCoins(gameState.pot)} Koin!`
+          : '';
+
         finishGame(
-          `🔒 GAPLE! ${winnerName} Menang!`,
-          `Semua pemain lewat. Sisa poin terkecil menang:\n${summary.join('\n')}`
+          `🔒 GAPLE! ${winnerPlayer.name} Menang!`,
+          `Semua pemain lewat. Sisa poin terkecil menang:\n${summary.join('\n')}${potText}`,
+          winnerPlayer
         );
         return;
       }
@@ -1488,9 +1735,32 @@
       syncOrRender();
     }
 
-    function finishGame(title, desc) {
+    async function finishGame(title, desc, winnerPlayer = null) {
       gameState.gameOver = true;
       gameState.lastActionText = title;
+      gameState.winnerUid = winnerPlayer ? (winnerPlayer.uid || null) : null;
+      gameState.winnerName = winnerPlayer ? (winnerPlayer.name || '') : '';
+      gameState.resultSummary = desc;
+
+      // Bayar pot koin ke pemenang di mode online (sekali saja)
+      if (gameState.mode === 'online' && db && gameState.roomCode && gameState.pot > 0 && !gameState.payoutDone && winnerPlayer && winnerPlayer.uid) {
+        gameState.payoutDone = true;
+        const winAmount = gameState.pot;
+        try {
+          await db.ref(`rooms/${gameState.roomCode}/game/payoutDone`).transaction((done) => {
+            if (done) return undefined;
+            return true;
+          }).then(async (res) => {
+            if (res.committed) {
+              await db.ref(`users/${winnerPlayer.uid}/coins`).transaction((curr) => {
+                const base = Number(curr);
+                return (Number.isFinite(base) ? base : DEFAULT_COINS) + winAmount;
+              });
+            }
+          });
+        } catch (e) {}
+      }
+
       syncOrRender();
       document.getElementById('result-title').textContent = title;
       document.getElementById('result-desc').textContent = desc;
@@ -1514,6 +1784,9 @@
           turn: gameState.turn,
           passCount: gameState.passCount,
           gameOver: gameState.gameOver,
+          winnerUid: gameState.winnerUid || null,
+          winnerName: gameState.winnerName || '',
+          resultSummary: gameState.resultSummary || '',
           lastWasPass: gameState.lastWasPass,
           lastActionText: gameState.lastActionText
         });
@@ -1524,7 +1797,7 @@
     }
 
     /* =========================================================
-       9. KECERDASAN BUATAN BOT (HANYA AKTIF DI MODE VS COM)
+       10. KECERDASAN BUATAN BOT (HANYA AKTIF DI MODE VS COM)
        ========================================================= */
     function scheduleBotIfNeeded() {
       clearTimeout(botTimer);
@@ -1553,7 +1826,7 @@
     }
 
     /* =========================================================
-       10. INTERAKSI PEMAIN & EFEK 5D
+       11. INTERAKSI PEMAIN & EFEK 5D
        ========================================================= */
     function onPlayerCardClick(cardIndex) {
       if (gameState.gameOver || gameState.turn !== gameState.mySeat) return;
@@ -1603,7 +1876,7 @@
     }
 
     /* =========================================================
-       11. RENDER TAMPILAN KE LAYAR (RAPI DI DALAM KOTAK HIJAU)
+       12. RENDER TAMPILAN KE LAYAR (RAPI DI DALAM KOTAK HIJAU)
        ========================================================= */
     function renderAll() {
       const statusEl = document.getElementById('status-text');
@@ -1612,6 +1885,14 @@
         statusEl.classList.add('pass-alert');
       } else {
         statusEl.classList.remove('pass-alert');
+      }
+
+      const potBadge = document.getElementById('pot-badge');
+      if (gameState.mode === 'online' && gameState.pot > 0) {
+        potBadge.style.display = 'inline-block';
+        potBadge.textContent = `🪙 Pot: ${formatCoins(gameState.pot)}`;
+      } else {
+        potBadge.style.display = 'none';
       }
 
       const ends = getBoardEnds();
@@ -1624,14 +1905,12 @@
         endsBox.style.display = 'none';
       }
 
-      // Render badge lawan sesuai jumlah pemain aktif (1v1 = 1 lawan di tengah, 4 pemain = 3 lawan)
       const totalPlayers = gameState.players.length;
       const opponents = [];
       for (let offset = 1; offset < totalPlayers; offset++) {
         opponents.push((gameState.mySeat + offset) % totalPlayers);
       }
 
-      // Pemetaan posisi slot UI: jika 1 lawan (1v1), taruh di tengah (badge-2); jika 2-3 lawan, isi badge 1, 2, 3
       const slotMap = totalPlayers === 2 ? [null, opponents[0], null] : [opponents[0] ?? null, opponents[1] ?? null, opponents[2] ?? null];
 
       slotMap.forEach((seat, uiIdx) => {
@@ -1711,13 +1990,14 @@
     }
 
     /* =========================================================
-       12. MULTIPLAYER ONLINE REAL-TIME (MURNI PLAYER TANPA BOT)
+       13. MULTIPLAYER ONLINE REAL-TIME (TARUHAN KOIN & POT)
        ========================================================= */
     function openMultiplayerModal() {
       const nameInput = document.getElementById('player-name-input');
       if (nameInput) {
         nameInput.value = resolveActivePlayerName();
       }
+      updateCoinUI();
       document.getElementById('mp-modal').classList.add('show');
     }
 
@@ -1730,18 +2010,25 @@
       saveProfileLocal();
       const fullName = getFormattedMyName();
       const code = (document.getElementById('room-code-input').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      return { name: fullName, code };
+      const betAmount = Number(document.getElementById('bet-select')?.value || 0);
+      return { name: fullName, code, betAmount };
     }
 
     async function createOnlineRoom() {
       if (!db || !currentGoogleUser) return alert("Silakan login Google terlebih dahulu.");
-      const { name, code } = getSanitizedRoomInput();
+      const { name, code, betAmount } = getSanitizedRoomInput();
       if (!code) return alert("Masukkan Kode Room dulu (contoh: GAPLE88)!");
+      if (betAmount > myCoins) {
+        alert(`Koinmu tidak cukup untuk taruhan ${formatCoins(betAmount)} koin. Silakan Top Up dulu!`);
+        openTopUpModal();
+        return;
+      }
 
       const roomRef = db.ref(`rooms/${code}`);
       await roomRef.set({
         hostUid: currentGoogleUser.uid,
         host: name,
+        betAmount: betAmount,
         status: 'waiting',
         lobby: {
           0: { uid: currentGoogleUser.uid, name: name, isBot: false },
@@ -1764,9 +2051,15 @@
       if (!snap.exists()) return alert(`Room "${code}" tidak ditemukan! Buat room baru dulu.`);
 
       const data = snap.val();
+      const roomBet = Number(data.betAmount) || 0;
+      if (roomBet > myCoins) {
+        alert(`Room ini bertaruh ${formatCoins(roomBet)} koin. Saldo kamu (${formatCoins(myCoins)} koin) tidak cukup. Silakan Top Up dulu!`);
+        openTopUpModal();
+        return;
+      }
+
       const lobby = data.lobby || {};
 
-      // Cek apakah user sudah ada di dalam lobby
       for (let i = 0; i < 4; i++) {
         if (lobby[i] && lobby[i].uid === currentGoogleUser.uid) {
           await db.ref(`rooms/${code}/lobby/${i}/name`).set(name);
@@ -1813,6 +2106,11 @@
         const room = snap.val();
         if (!room) return;
 
+        const lobbyBet = Number(room.betAmount) || 0;
+        gameState.betAmount = lobbyBet;
+        const betEl = document.getElementById('lobby-bet-val');
+        if (betEl) betEl.textContent = formatCoins(lobbyBet);
+
         const listEl = document.getElementById('lobby-players-list');
         listEl.innerHTML = '';
         for (let i = 0; i < 4; i++) {
@@ -1827,13 +2125,13 @@
 
         if (room.status === 'playing' && room.game) {
           closeMultiplayerModal();
-          document.getElementById('result-modal').classList.remove('show');
           document.getElementById('home-screen').classList.add('hidden');
 
           const activePlayers = room.game.players || [];
           gameState.players = activePlayers;
+          gameState.pot = Number(room.game.pot) || 0;
+          gameState.payoutDone = !!room.game.payoutDone;
 
-          // Tentukan index kursi saya di daftar pemain aktif (berdasarkan UID)
           if (currentGoogleUser) {
             const myActiveIdx = activePlayers.findIndex(p => p.uid === currentGoogleUser.uid);
             if (myActiveIdx !== -1) gameState.mySeat = myActiveIdx;
@@ -1852,6 +2150,7 @@
           const incomingRoundId = room.game.roundId || 'default';
           if (gameState.lastRoundId !== incomingRoundId) {
             gameState.lastRoundId = incomingRoundId;
+            document.getElementById('result-modal').classList.remove('show');
             document.getElementById('board-track').innerHTML = '';
             document.getElementById('player-hand').innerHTML = '';
             playDealAnimation(() => {
@@ -1861,6 +2160,11 @@
             });
           } else {
             renderAll();
+            if (gameState.gameOver && room.game.resultSummary) {
+              document.getElementById('result-title').textContent = room.game.lastActionText || 'Permainan Selesai!';
+              document.getElementById('result-desc').textContent = room.game.resultSummary;
+              document.getElementById('result-modal').classList.add('show');
+            }
           }
         }
       });
@@ -1869,10 +2173,11 @@
     async function hostStartOnlineGame() {
       if (!gameState.isHost || !db || !gameState.roomCode) return;
 
-      const snap = await db.ref(`rooms/${gameState.roomCode}/lobby`).once('value');
-      const lobby = snap.val() || {};
+      const roomSnap = await db.ref(`rooms/${gameState.roomCode}`).once('value');
+      const roomData = roomSnap.val() || {};
+      const lobby = roomData.lobby || {};
+      const betAmount = Number(roomData.betAmount) || 0;
 
-      // Kumpulkan HANYA pemain manusia asli yang duduk di lobby (tanpa bot/komputer)
       const humanSlots = [];
       for (let i = 0; i < 4; i++) {
         if (lobby[i] && lobby[i].uid) {
@@ -1884,6 +2189,25 @@
         return alert("Minimal butuh 2 pemain asli (1 vs 1) di dalam room untuk mulai!");
       }
 
+      // Cek & potong taruhan koin setiap pemain sebelum mulai
+      if (betAmount > 0) {
+        for (const slot of humanSlots) {
+          const cSnap = await db.ref(`users/${slot.uid}/coins`).once('value');
+          const bal = cSnap.exists() ? (Number(cSnap.val()) || 0) : DEFAULT_COINS;
+          if (bal < betAmount) {
+            return alert(`Koin ${slot.name} tidak cukup (${formatCoins(bal)} < ${formatCoins(betAmount)}). Minta ia Top Up dulu!`);
+          }
+        }
+        for (const slot of humanSlots) {
+          await db.ref(`users/${slot.uid}/coins`).transaction((curr) => {
+            const base = Number(curr);
+            const val = Number.isFinite(base) ? base : DEFAULT_COINS;
+            return Math.max(0, val - betAmount);
+          });
+        }
+      }
+
+      const potTotal = betAmount * humanSlots.length;
       const deck = shuffleDeck(createFullDeck());
       const players = humanSlots.map((slot, idx) => ({
         uid: slot.uid,
@@ -1893,7 +2217,6 @@
         passed: false
       }));
 
-      // Tentukan pemegang balak tertinggi (prioritas 6|6, lalu 5|5, dst.) sebagai pemain pertama
       let starter = 0;
       let highestDouble = -1;
       players.forEach((p, idx) => {
@@ -1909,11 +2232,16 @@
         status: 'playing',
         game: {
           roundId: Date.now(),
+          pot: potTotal,
+          payoutDone: false,
           players: players,
           board: [],
           turn: starter,
           passCount: 0,
           gameOver: false,
+          winnerUid: null,
+          winnerName: '',
+          resultSummary: '',
           lastWasPass: false,
           lastActionText: `${players[starter].name} mulai duluan!`
         }
@@ -1930,6 +2258,8 @@
         db.ref(`rooms/${gameState.roomCode}/lobby/${gameState.mySeat}`).remove();
       }
       gameState.roomCode = null;
+      gameState.pot = 0;
+      document.getElementById('pot-badge').style.display = 'none';
       document.getElementById('btn-room-chat').style.display = 'none';
       document.getElementById('mp-setup-view').style.display = 'block';
       document.getElementById('mp-lobby-view').style.display = 'none';
@@ -1937,7 +2267,7 @@
     }
 
     /* =========================================================
-       13. CHAT ONLINE ROOM (FIREBASE REALTIME DATABASE)
+       14. CHAT ONLINE ROOM (FIREBASE REALTIME DATABASE)
        ========================================================= */
     let roomChatRef = null;
     let isChatModalOpen = false;
@@ -2050,8 +2380,9 @@
       document.getElementById('chat-modal')?.classList.remove('show');
     }
 
-    // Inisialisasi profil saat halaman dibuka
+    // Inisialisasi profil & koin saat halaman dibuka
     window.addEventListener('DOMContentLoaded', () => {
+      updateCoinUI();
       document.getElementById('my-profile-label').textContent = getFormattedMyName();
       document.querySelectorAll('.avatar-opt').forEach(opt => {
         opt.classList.toggle('selected', opt.textContent.trim() === userProfile.avatar);
